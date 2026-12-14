@@ -1,22 +1,23 @@
 # claude-remote
 
-Drive **Claude Code** on the Legion Go without the terminal.
+Drive **Claude Code** on a Steam Deck / handheld without the terminal.
 
-Claude Code runs on the **NAS** (`Ugnas`, always-on, already logged in). The
-Legion Go is a thin client: a **Decky plugin** (start/stop + live progress in the
-Quick Access Menu) and a **Steam web app** (a full chat UI in a Chrome window).
+Claude Code runs on a **host** (a NAS, a server, or the handheld itself — wherever
+`claude` is installed and logged in). The handheld is a thin client: a **Decky
+plugin** (start/stop + live progress in the Quick Access Menu) and a **Steam web
+app** (a full chat UI in a browser window).
 
 ```
-  Legion Go (SteamOS)                         NAS (Ugnas)
+  Handheld (SteamOS)                          Host (where claude runs)
   ┌───────────────────────────┐   ssh -R     ┌──────────────────────────┐
-  │ Chrome app  ─┐            │◀────tunnel────│ claude-bridge daemon      │
+  │ Browser app ─┐            │◀────tunnel────│ claude-bridge daemon      │
   │ Decky plugin ┴▶ 127.0.0.1:8765            │  wraps `claude` (stream)  │
   │                           │               │  serves web UI + SSE API  │
   └───────────────────────────┘               └──────────────────────────┘
 ```
 
-The device cannot ssh **to** the NAS, so the NAS pushes the bridge port onto the
-device with a reverse tunnel (`ssh -R`). Both the daemon and the tunnel are
+When the handheld can't ssh **to** the host, the host pushes the bridge port onto
+the device with a reverse tunnel (`ssh -R`). Both the daemon and the tunnel are
 supervised (auto-restart) by `nas/up.sh`.
 
 ## Layout
@@ -87,6 +88,7 @@ make the host's `claude-remote` dir a clone of it. Then the Decky plugin's
 
 `BRIDGE_YOLO=1` means the Claude session accepts every tool call without a
 prompt (it has to — there is no interactive approver on the device). It runs as
-the NAS `claude` user with working dir `/work/steamos-plugins`. The bridge binds
+the host user with the working directory you configure (`BRIDGE_DIR`, default
+`$HOME`). The bridge binds
 only to `127.0.0.1` and is reachable from the device solely through the ssh
 tunnel; it is never exposed on the LAN.

@@ -9,7 +9,7 @@
 # down.sh can kill the whole group with `kill -- -<pgid>` — no fragile pattern
 # matching that could ever signal the wrong process. Re-running is safe.
 #
-# Env overrides: BRIDGE_PORT (8765) · BRIDGE_DIR (/work/steamos-plugins) ·
+# Env overrides: BRIDGE_PORT (8765) · BRIDGE_DIR ($HOME) ·
 #   BRIDGE_MODEL · BRIDGE_YOLO (1) · DEVICE_SSH (steamos)
 set -u
 

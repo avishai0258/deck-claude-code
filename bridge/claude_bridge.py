@@ -21,7 +21,7 @@ Endpoints:
 Config via env:
   BRIDGE_HOST  (default 127.0.0.1)
   BRIDGE_PORT  (default 8765)
-  BRIDGE_DIR   (default /work/steamos-plugins)  working directory for Claude
+  BRIDGE_DIR   (default $HOME)  working directory for Claude
   BRIDGE_MODEL (optional)                        --model override
   BRIDGE_YOLO  (default 1)  1 = --dangerously-skip-permissions (needed so the
                assistant can actually run commands/edit files without an
