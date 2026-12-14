@@ -27,6 +27,7 @@ export BRIDGE_PORT="$PORT"
 export BRIDGE_DIR="${BRIDGE_DIR:-$HOME}"
 [ -n "${BRIDGE_MODEL:-}" ] && export BRIDGE_MODEL
 export BRIDGE_YOLO="${BRIDGE_YOLO:-1}"
+export REPO_URL="${REPO_URL:-}"
 
 alive(){ [ -f "$1" ] && kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null; }
 
