@@ -36,15 +36,19 @@ def _self_update(repo_url):
     plugin_dir = os.path.dirname(os.path.abspath(__file__))
     src = "/tmp/claude-remote-src"
     try:
-        if os.path.isdir(os.path.join(src, ".git")):
-            subprocess.run(["git", "-C", src, "pull", "--ff-only"],
-                           capture_output=True, text=True, timeout=120)
-        else:
-            shutil.rmtree(src, ignore_errors=True)
-            r = subprocess.run(["git", "clone", "--depth", "1", repo_url, src],
-                               capture_output=True, text=True, timeout=180)
-            if r.returncode != 0:
-                return {"ok": False, "error": (r.stdout + r.stderr).strip()[:300]}
+        # Always start from a clean clone. A leftover tree from an earlier run
+        # may be owned by another user (the plugin runs as root), which makes
+        # `git pull` abort with "detected dubious ownership"; a fresh clone
+        # sidesteps ownership state and ff-only conflicts entirely.
+        shutil.rmtree(src, ignore_errors=True)
+        env = dict(os.environ)
+        env.setdefault("HOME", "/root")
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        r = subprocess.run(
+            ["git", "-c", "safe.directory=*", "clone", "--depth", "1", repo_url, src],
+            capture_output=True, text=True, timeout=180, env=env)
+        if r.returncode != 0:
+            return {"ok": False, "error": ("git clone: " + (r.stderr or r.stdout)).strip()[:300]}
         decky_src = os.path.join(src, "decky")
         if not os.path.isdir(decky_src):
             return {"ok": False, "error": "decky/ not found in repo"}

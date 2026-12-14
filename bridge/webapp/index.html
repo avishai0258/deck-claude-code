@@ -356,7 +356,6 @@ async function selectProject(cwd,name){
   await loadConvs(); refreshStatus();
 }
 projsel.onclick=()=>{ const show=!projmenu.classList.contains("show"); projmenu.classList.toggle("show",show); if(show)loadProjects(); };
-dragScroll(projmenu);
 
 async function newChat(){
   activeId=null;pendingNew=true;markActive();
@@ -427,23 +426,10 @@ inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDef
 inp.addEventListener("input",()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,180)+"px";});
 
 /* ---------- drag-to-scroll (finger / pen / mouse, robust in gamescope) ---------- */
-function dragScroll(el){
-  let down=false,sy=0,st=0,moved=false,pid=null;
-  el.addEventListener("pointerdown",e=>{
-    if(e.pointerType==="mouse"&&e.button!==0)return;
-    down=true;moved=false;sy=e.clientY;st=el.scrollTop;pid=e.pointerId;
-    try{el.setPointerCapture(pid);}catch(_){}
-  });
-  el.addEventListener("pointermove",e=>{
-    if(!down)return;const dy=e.clientY-sy;
-    if(Math.abs(dy)>7)moved=true;
-    if(moved)el.scrollTop=st-dy;
-  });
-  const up=()=>{down=false;try{el.releasePointerCapture(pid);}catch(_){}};
-  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
-  el.addEventListener("click",e=>{ if(moved){e.stopPropagation();e.preventDefault();moved=false;} },true);
-}
-dragScroll(logEl);dragScroll(convlist);
+/* Scrolling is native (CSS overflow-y:auto + touch-action:pan-y on the
+   containers). An earlier JS drag-scroll here captured the pointer on
+   pointerdown, which in Chromium steals the click from child rows — so
+   taps on conversations / projects never registered. Removed. */
 
 /* ---------- on-screen keyboard (full width + d-pad edit panel) ---------- */
 const LAYERS={
