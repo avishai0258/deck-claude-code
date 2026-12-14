@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Code</title>
+<style>
+  :root{
+    --bg:#0d0f13; --sidebar:#14171d; --panel:#181c23; --panel2:#1e232c;
+    --line:#2a313d; --line2:#343c49;
+    --txt:#e9edf2; --muted:#9aa4b2; --faint:#6b7483;
+    --accent:#d2795b; --accent-d:#b85c3f; --accent2:#7aa2f7;
+    --user:#232d3b; --asst:#181c23; --tool:#12161d;
+    --ok:#5ad19a; --err:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  body{background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans Hebrew",sans-serif;
+    font-size:15px;display:flex;height:100vh}
+  button{font:inherit;color:var(--txt);background:transparent;border:none;cursor:pointer}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#2f3742;border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- sidebar ---------- */
+  #sidebar{width:300px;flex:0 0 300px;background:var(--sidebar);
+    border-inline-end:1px solid var(--line);display:flex;flex-direction:column;
+    transition:margin .2s}
+  #sidebar.hidden{margin-inline-start:-300px}
+  .sb-head{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
+  .logo{width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+    background:radial-gradient(circle at 30% 30%,var(--accent),var(--accent-d))}
+  .brand{font-weight:800;font-size:17px;letter-spacing:.3px}
+  .projsel{margin:0 12px 10px;padding:10px 12px;border-radius:10px;background:var(--panel);
+    border:1px solid var(--line2);display:flex;align-items:center;gap:8px;cursor:pointer;
+    min-height:44px;font-size:14px}
+  .projsel:hover{border-color:var(--accent)}
+  .projsel .cv{margin-inline-start:auto;color:var(--muted)}
+  .projsel #projname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .projmenu{display:none;margin:-4px 12px 10px;background:var(--panel2);border:1px solid var(--line2);
+    border-radius:10px;max-height:280px;overflow-y:auto;touch-action:pan-y}
+  .projmenu.show{display:block}
+  .pitem{padding:11px 12px;cursor:pointer;border-bottom:1px solid var(--line);min-height:44px}
+  .pitem:last-child{border-bottom:none}
+  .pitem:hover{background:var(--panel)}
+  .pitem.active{color:var(--accent)}
+  .pitem .pp{font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .newbtn{margin:0 12px 12px;padding:13px 14px;border-radius:12px;
+    background:var(--panel2);border:1px solid var(--line2);
+    display:flex;align-items:center;gap:10px;justify-content:center;
+    font-weight:600;transition:.15s;min-height:48px}
+  .newbtn:hover{border-color:var(--accent);color:#fff}
+  .newbtn:active{transform:scale(.98)}
+  .sb-label{padding:4px 18px;font-size:12px;color:var(--faint);
+    text-transform:uppercase;letter-spacing:.6px}
+  #convlist{flex:1 1 auto;overflow-y:auto;padding:4px 8px 8px;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .conv{padding:11px 12px;border-radius:10px;margin-bottom:3px;cursor:pointer;
+    border:1px solid transparent;min-height:46px;display:flex;flex-direction:column;
+    justify-content:center;gap:3px;transition:.1s}
+  .conv:hover{background:var(--panel)}
+  .conv.active{background:var(--panel2);border-color:var(--line2)}
+  .conv .t{font-size:14px;line-height:1.3;max-height:2.6em;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+  .conv .when{font-size:11px;color:var(--faint)}
+  .sb-foot{border-top:1px solid var(--line);padding:12px 14px;display:flex;
+    align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#555;flex:0 0 auto}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.busy{background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .foot-txt{flex:1 1 auto;min-width:0}
+  .foot-txt .s1{font-size:13px;font-weight:600}
+  .foot-txt .s2{font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .power{padding:8px 12px;border:1px solid var(--line2);border-radius:9px;font-size:13px;min-height:40px}
+  .power.on{color:var(--ok);border-color:#2f5c48}
+  .power:hover{border-color:var(--accent)}
+
+  /* ---------- main ---------- */
+  #main{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+  .topbar{display:flex;align-items:center;gap:12px;padding:14px 20px;
+    border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121519,var(--bg))}
+  .burger{display:none;font-size:20px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2)}
+  .title{font-weight:700;font-size:16px;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+  #log{flex:1 1 auto;overflow-y:auto;padding:26px 0;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:16px}
+  .row{display:flex;gap:12px;align-items:flex-start}
+  .row.user{justify-content:flex-end}
+  .av{width:30px;height:30px;border-radius:8px;flex:0 0 auto;display:flex;align-items:center;
+    justify-content:center;font-size:14px;font-weight:700;margin-top:2px}
+  .av.a{background:radial-gradient(circle at 30% 30%,var(--accent),var(--accent-d));color:#1a0f0a}
+  .bubble{padding:13px 16px;border-radius:15px;line-height:1.6;font-size:15px;
+    white-space:pre-wrap;word-break:break-word;border:1px solid var(--line);max-width:82%}
+  .user .bubble{background:var(--user);border-bottom-right-radius:5px}
+  .asst .bubble{background:var(--asst);border-bottom-left-radius:5px;max-width:100%;flex:1 1 auto}
+  .bubble pre{background:#0a0d11;border:1px solid var(--line);border-radius:11px;
+    padding:12px 14px;overflow-x:auto;font-size:13.5px;margin:10px 0;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .bubble code{background:#0a0d11;padding:1px 6px;border-radius:5px;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px}
+  .tool{align-self:flex-start;font-size:13.5px;color:var(--muted);
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    background:var(--tool);border:1px solid var(--line);border-radius:10px;
+    padding:9px 13px;white-space:pre-wrap;word-break:break-word;max-width:100%}
+  .tool .tn{color:var(--accent2);font-weight:600}
+  .tool.err{color:var(--err);border-color:#52313a}
+  .result{align-self:center;font-size:12px;color:var(--faint);padding:2px}
+  .result.err{color:var(--err)}
+  .empty{color:var(--faint);text-align:center;padding:60px 20px;font-size:15px}
+  .typing{display:flex;gap:5px;padding:6px 2px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+
+  /* ---------- composer ---------- */
+  .composer-wrap{border-top:1px solid var(--line);background:var(--bg);
+    padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+  .composer{max-width:860px;margin:0 auto;padding:0 24px;display:flex;gap:12px;align-items:flex-end}
+  textarea{flex:1 1 auto;resize:none;max-height:180px;min-height:52px;
+    background:var(--panel);color:var(--txt);border:1px solid var(--line2);
+    border-radius:14px;padding:15px 16px;font:inherit;font-size:15px;line-height:1.45}
+  textarea:focus{outline:none;border-color:var(--accent)}
+  .send{background:var(--accent);color:#1a0f0a;font-weight:800;border-radius:14px;
+    min-width:70px;min-height:52px;padding:0 18px;transition:.12s}
+  .send:hover{background:var(--accent-d)}
+  .send:disabled{opacity:.45}
+  .stop{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);
+    border-radius:14px;min-height:52px;padding:0 16px}
+
+  .iconbtn{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);
+    border-radius:14px;min-height:52px;min-width:52px;font-size:20px;padding:0 12px}
+  .iconbtn:hover{border-color:var(--accent)}
+  .iconbtn.active{background:var(--accent);color:#1a0f0a;border-color:var(--accent)}
+
+  /* ---------- on-screen keyboard (full-bleed, screen-relative size) ---------- */
+  #kb{display:none;width:100%;max-width:none;margin:10px 0 0;padding:0 6px;user-select:none}
+  #kb.show{display:block}
+  .kb-row{display:flex;gap:7px;margin-bottom:7px}
+  .kb-key{flex:1 1 0;min-width:0;min-height:clamp(54px,8.5vh,108px);
+    border:1px solid var(--line2);background:var(--panel2);border-radius:12px;
+    font-size:clamp(20px,3vh,36px);font-weight:600;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:background .05s;color:var(--txt);touch-action:manipulation}
+  .kb-key:active,.kb-key.hit{background:var(--accent);color:#1a0f0a}
+  .kb-key.mod{font-size:clamp(13px,1.9vh,22px);font-weight:600;color:var(--muted);flex:1.3 1 0}
+  .kb-key.space{flex:6 1 0}
+  .kb-key.send{background:var(--accent);color:#1a0f0a;font-weight:800;flex:1.9 1 0;
+    font-size:clamp(15px,2.1vh,26px)}
+  .kb-key.on{border-color:var(--accent);color:var(--accent);background:#20262f}
+  .kb-head{display:flex;gap:8px;margin-bottom:12px}
+  .kb-head .kb-key{min-height:clamp(46px,6vh,78px);font-size:clamp(14px,2vh,22px)}
+  .kb-edit{display:flex;gap:clamp(16px,4vw,60px);justify-content:center;align-items:center;flex-wrap:wrap;padding:8px 0}
+  .kb-pad{display:grid;grid-template-columns:repeat(3,clamp(74px,11vw,150px));
+    grid-template-rows:repeat(2,clamp(58px,9vh,110px));gap:8px}
+  .kb-pad .kb-key{min-height:0;font-size:clamp(24px,4vh,46px)}
+  .kb-pad .up{grid-column:2;grid-row:1}.kb-pad .left{grid-column:1;grid-row:2}
+  .kb-pad .down{grid-column:2;grid-row:2}.kb-pad .right{grid-column:3;grid-row:2}
+  .kb-edit-side{display:flex;flex-wrap:wrap;gap:8px;max-width:520px}
+  .kb-edit-side .kb-key{flex:1 1 150px;min-height:clamp(56px,8vh,96px);font-size:clamp(15px,2vh,24px)}
+
+  @media (max-width:760px){
+    #sidebar{position:absolute;z-index:20;height:100%;box-shadow:0 0 40px #000a}
+    #sidebar.hidden{box-shadow:none}
+    .burger{display:block}
+  }
+</style>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="sb-head"><div class="logo"></div><div class="brand">Claude Code</div></div>
+    <div class="projsel" id="projsel"><span>📁</span><span id="projname">…</span><span class="cv">▾</span></div>
+    <div class="projmenu" id="projmenu"></div>
+    <button class="newbtn" id="newchat">✚&nbsp; שיחה חדשה</button>
+    <div class="sb-label">שיחות קודמות</div>
+    <div id="convlist"></div>
+    <div class="sb-foot">
+      <span id="dot" class="dot"></span>
+      <div class="foot-txt">
+        <div class="s1" id="fstate">מתחבר…</div>
+        <div class="s2" id="fmeta"></div>
+      </div>
+      <button class="power" id="power">הפעל</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div class="topbar">
+      <button class="burger" id="burger">☰</button>
+      <div class="title" id="ctitle">שיחה חדשה</div>
+      <span class="pill" id="cmodel"></span>
+    </div>
+    <div id="log"><div class="wrap" id="wrap">
+      <div class="empty" id="empty">שלחו הודעה כדי להתחיל — או בחרו שיחה קודמת מהצד.</div>
+    </div></div>
+    <div class="composer-wrap">
+      <div class="composer">
+        <button class="iconbtn" id="kbtoggle" title="מקלדת">⌨</button>
+        <textarea id="inp" rows="1" dir="auto" placeholder="כתבו הודעה…  (Enter לשליחה)"></textarea>
+        <button class="stop" id="stopbtn" style="display:none">עצור</button>
+        <button class="send" id="send">שלח</button>
+      </div>
+      <div id="kb"></div>
+    </div>
+  </main>
+
+<script>
+const $ = s => document.querySelector(s);
+const wrap=$("#wrap"), logEl=$("#log"), inp=$("#inp"), convlist=$("#convlist");
+let running=false, busy=false, activeId=null, firstEmpty=true, typingEl=null, pendingNew=false;
+
+/* ---------- helpers ---------- */
+function esc(s){return (s||"").replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function fmt(s){
+  let out="",parts=(s||"").split(/```/);
+  for(let k=0;k<parts.length;k++){
+    if(k%2===1) out+="<pre>"+esc(parts[k].replace(/^[a-zA-Z0-9_-]*\n/,""))+"</pre>";
+    else out+=esc(parts[k]).replace(/`([^`]+)`/g,(m,g)=>"<code>"+g+"</code>");
+  }
+  return out;
+}
+function relTime(sec){
+  if(!sec) return "";
+  const d=new Date(sec*1000), now=new Date();
+  const diff=(now-d)/1000;
+  if(diff<60) return "עכשיו";
+  if(diff<3600) return Math.floor(diff/60)+" דק׳";
+  if(d.toDateString()===now.toDateString()) return d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
+  const y=new Date(now-86400000);
+  if(d.toDateString()===y.toDateString()) return "אתמול";
+  return d.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"});
+}
+function atBottom(){return logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<120;}
+function toBottom(){logEl.scrollTop=logEl.scrollHeight;}
+function clearEmpty(){const e=$("#empty");if(e)e.remove();firstEmpty=false;}
+
+/* ---------- rendering ---------- */
+function clearChat(){wrap.innerHTML="";firstEmpty=false;killTyping();}
+function addUser(text){
+  clearEmpty();killTyping();
+  const r=document.createElement("div");r.className="row user";
+  r.innerHTML='<div class="bubble" dir="auto">'+fmt(text)+'</div>';
+  wrap.appendChild(r);if(atBottom())toBottom();
+}
+function addAsst(text){
+  clearEmpty();killTyping();
+  const r=document.createElement("div");r.className="row asst";
+  r.innerHTML='<div class="av a">C</div><div class="bubble" dir="auto">'+fmt(text)+'</div>';
+  wrap.appendChild(r);if(atBottom())toBottom();
+}
+function addTool(name,summary,isErr){
+  clearEmpty();killTyping();
+  const d=document.createElement("div");d.className="row asst";
+  d.innerHTML='<div class="av a">C</div><div class="tool'+(isErr?' err':'')+'" dir="auto"><span class="tn">'+esc(name||'')+'</span>  '+esc(summary||'')+'</div>';
+  wrap.appendChild(d);if(atBottom())toBottom();
+}
+function addResult(r){
+  killTyping();
+  const d=document.createElement("div");d.className="result"+(r.is_error?" err":"");
+  const bits=[];if(r.duration_ms)bits.push((r.duration_ms/1000).toFixed(1)+"s");
+  if(typeof r.cost==="number")bits.push("$"+r.cost.toFixed(3));
+  d.textContent=(r.is_error?"שגיאה":"סוף תור")+(bits.length?"  ·  "+bits.join("  ·  "):"");
+  wrap.appendChild(d);if(atBottom())toBottom();
+}
+function showTyping(){
+  if(typingEl)return;clearEmpty();
+  const r=document.createElement("div");r.className="row asst";
+  r.innerHTML='<div class="av a">C</div><div class="typing"><span></span><span></span><span></span></div>';
+  wrap.appendChild(r);typingEl=r;if(atBottom())toBottom();
+}
+function killTyping(){if(typingEl){typingEl.remove();typingEl=null;}}
+
+function renderItems(items){
+  clearChat();
+  for(const it of items){
+    if(it.type==="user")addUser(it.text);
+    else if(it.type==="assistant")addAsst(it.text);
+    else if(it.type==="tool")addTool(it.name,it.summary,false);
+  }
+  toBottom();
+}
+
+/* ---------- header / status ---------- */
+function setStatus(){
+  const dot=$("#dot");
+  dot.className="dot "+(busy?"busy":(running?"on":""));
+  $("#fstate").textContent=!runningKnown?"מתחבר…":(busy?"עובד…":running?"מוכן":"כבוי");
+  $("#power").textContent=running?"כבה":"הפעל";
+  $("#power").className="power"+(running?" on":"");
+  $("#stopbtn").style.display=busy?"":"none";
+}
+let runningKnown=false;
+function applyStatus(s){
+  runningKnown=true;
+  running=!!s.running;busy=!!s.busy;
+  $("#fmeta").textContent=s.cwd||"";
+  $("#cmodel").textContent=s.model||"";
+  setStatus();
+}
+
+/* ---------- conversations ---------- */
+async function loadConvs(){
+  try{
+    const d=await (await fetch("/conversations")).json();
+    const list=d.conversations||[];
+    convlist.innerHTML="";
+    for(const c of list){
+      const el=document.createElement("div");
+      el.className="conv"+(c.id===activeId?" active":"");
+      el.dataset.id=c.id;
+      el.innerHTML='<div class="t" dir="auto">'+esc(c.title)+'</div><div class="when">'+relTime(c.mtime)+'</div>';
+      el.onclick=()=>openConv(c.id,c.title);
+      convlist.appendChild(el);
+    }
+  }catch(e){}
+}
+function markActive(){
+  document.querySelectorAll(".conv").forEach(e=>e.classList.toggle("active",e.dataset.id===activeId));
+}
+async function openConv(id,title,resume){
+  activeId=id;markActive();
+  $("#ctitle").textContent=title||"שיחה";
+  if(window.innerWidth<=760) $("#sidebar").classList.add("hidden");
+  try{
+    const d=await (await fetch("/conversation?id="+encodeURIComponent(id))).json();
+    renderItems(d.items||[]);
+  }catch(e){clearChat();}
+  if(resume!==false){
+    // make the live session continue this conversation
+    await api("/start",{resume:id});
+    setTimeout(refreshStatus,500);
+  }
+}
+/* ---------- projects ---------- */
+const projsel=$("#projsel"), projmenu=$("#projmenu");
+let curCwd=null;
+function basename(p){ if(!p)return "—"; return p.replace(/\/+$/,"").split("/").pop()||p; }
+async function loadProjects(){
+  try{
+    const d=await (await fetch("/projects")).json();
+    curCwd=d.current; $("#projname").textContent=basename(curCwd);
+    projmenu.innerHTML="";
+    (d.projects||[]).forEach(p=>{
+      const it=document.createElement("div");
+      it.className="pitem"+(p.cwd===curCwd?" active":"");
+      it.innerHTML='<div dir="auto">'+esc(p.name)+' <span style="color:var(--faint)">· '+p.count+'</span></div><div class="pp" dir="auto">'+esc(p.cwd)+'</div>';
+      it.onclick=()=>selectProject(p.cwd,p.name);
+      projmenu.appendChild(it);
+    });
+  }catch(e){}
+}
+async function selectProject(cwd,name){
+  projmenu.classList.remove("show");
+  $("#projname").textContent=name; curCwd=cwd; activeId=null; pendingNew=true;
+  $("#ctitle").textContent="שיחה חדשה"; clearChat();
+  wrap.innerHTML='<div class="empty" id="empty">פרויקט: '+esc(name)+' — שלחו הודעה כדי להתחיל.</div>';firstEmpty=true;
+  await api("/project",{cwd});
+  await loadConvs(); refreshStatus();
+}
+projsel.onclick=()=>{ const show=!projmenu.classList.contains("show"); projmenu.classList.toggle("show",show); if(show)loadProjects(); };
+dragScroll(projmenu);
+
+async function newChat(){
+  activeId=null;pendingNew=true;markActive();
+  $("#ctitle").textContent="שיחה חדשה";
+  clearChat();
+  wrap.innerHTML='<div class="empty" id="empty">שלחו הודעה כדי להתחיל.</div>';firstEmpty=true;
+  await api("/new");
+  setTimeout(refreshStatus,300);
+}
+
+/* ---------- api ---------- */
+async function api(path,body){
+  try{return await (await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})})).json();}
+  catch(e){return {ok:false,error:String(e)};}
+}
+async function refreshStatus(){
+  try{applyStatus(await (await fetch("/status")).json());}catch(e){}
+}
+
+/* ---------- SSE ---------- */
+let es=null;
+function connect(){
+  es=new EventSource("/events");
+  es.onmessage=e=>{try{handle(JSON.parse(e.data));}catch(_){}};
+  es.onerror=()=>{es.close();setTimeout(connect,1500);};
+}
+function handle(ev){
+  switch(ev.type){
+    case "status":
+      if(ev.snapshot){running=ev.running;busy=ev.busy;runningKnown=true;
+        $("#fmeta").textContent=ev.cwd||"";$("#cmodel").textContent=ev.model||"";}
+      else{if("state" in ev){running=(ev.state==="ready"||ev.state==="starting")?true:(ev.state==="stopped"||ev.state==="exited")?false:running;}
+        if(ev.model)$("#cmodel").textContent=ev.model;if(ev.cwd)$("#fmeta").textContent=ev.cwd;}
+      setStatus();if(busy)showTyping();break;
+    case "cleared":break;
+    case "user":break; /* shown optimistically */
+    case "assistant":busy=true;setStatus();addAsst(ev.text);break;
+    case "tool":busy=true;setStatus();addTool(ev.name,ev.summary,false);showTyping();break;
+    case "tool_result":if(ev.is_error)addTool("result",ev.text,true);break;
+    case "result":
+      busy=false;setStatus();addResult(ev);
+      if(pendingNew){pendingNew=false;refreshStatusAndSelectNew();}
+      break;
+    case "error":addTool("error",ev.text,true);break;
+  }
+}
+async function refreshStatusAndSelectNew(){
+  await refreshStatus();
+  try{const s=await (await fetch("/status")).json();
+    await loadConvs();
+    if(s.session){activeId=s.session;markActive();}
+  }catch(e){}
+}
+
+/* ---------- send ---------- */
+function send(){
+  const t=inp.value.trim();if(!t)return;
+  addUser(t);busy=true;setStatus();showTyping();
+  inp.value="";inp.style.height="auto";
+  api("/prompt",{text:t});
+}
+$("#send").onclick=send;
+$("#stopbtn").onclick=()=>api("/stop").then(()=>setTimeout(refreshStatus,300));
+$("#newchat").onclick=newChat;
+$("#burger").onclick=()=>$("#sidebar").classList.toggle("hidden");
+$("#power").onclick=async()=>{if(running)await api("/stop");else await api("/start");setTimeout(refreshStatus,400);};
+inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
+inp.addEventListener("input",()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,180)+"px";});
+
+/* ---------- drag-to-scroll (finger / pen / mouse, robust in gamescope) ---------- */
+function dragScroll(el){
+  let down=false,sy=0,st=0,moved=false,pid=null;
+  el.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    down=true;moved=false;sy=e.clientY;st=el.scrollTop;pid=e.pointerId;
+    try{el.setPointerCapture(pid);}catch(_){}
+  });
+  el.addEventListener("pointermove",e=>{
+    if(!down)return;const dy=e.clientY-sy;
+    if(Math.abs(dy)>7)moved=true;
+    if(moved)el.scrollTop=st-dy;
+  });
+  const up=()=>{down=false;try{el.releasePointerCapture(pid);}catch(_){}};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  el.addEventListener("click",e=>{ if(moved){e.stopPropagation();e.preventDefault();moved=false;} },true);
+}
+dragScroll(logEl);dragScroll(convlist);
+
+/* ---------- on-screen keyboard (full width + d-pad edit panel) ---------- */
+const KBD={
+  he:[["1","2","3","4","5","6","7","8","9","0"],
+      ["ק","ר","א","ט","ו","ן","ם","פ"],
+      ["ש","ד","ג","כ","ע","י","ח","ל","ך","ף"],
+      ["ז","ס","ב","ה","נ","מ","צ","ת","ץ",".",","]],
+  en:[["1","2","3","4","5","6","7","8","9","0"],
+      ["q","w","e","r","t","y","u","i","o","p"],
+      ["a","s","d","f","g","h","j","k","l"],
+      ["z","x","c","v","b","n","m",".",","]]
+};
+let kbLang="he",kbShift=false,kbCaps=false,kbOpen=false,kbView="letters",kbSelect=false;
+let kbCaret=0,kbAnchor=0;
+const kbEl=$("#kb"),kbToggle=$("#kbtoggle");
+
+function kbFocus(){try{inp.focus();}catch(_){}}
+function syncCaret(){kbCaret=inp.selectionEnd|0;kbAnchor=kbCaret;}
+function insertText(s){
+  const a=inp.selectionStart|0,b=inp.selectionEnd|0,v=inp.value;
+  inp.value=v.slice(0,a)+s+v.slice(b);const p=a+s.length;
+  inp.selectionStart=inp.selectionEnd=p;kbCaret=kbAnchor=p;
+  inp.dispatchEvent(new Event("input"));kbFocus();
+}
+function backspace(){
+  const a=inp.selectionStart|0,b=inp.selectionEnd|0,v=inp.value;
+  if(a!==b){inp.value=v.slice(0,a)+v.slice(b);inp.selectionStart=inp.selectionEnd=a;kbCaret=kbAnchor=a;}
+  else if(a>0){inp.value=v.slice(0,a-1)+v.slice(a);inp.selectionStart=inp.selectionEnd=a-1;kbCaret=kbAnchor=a-1;}
+  inp.dispatchEvent(new Event("input"));kbFocus();
+}
+function delForward(){
+  const a=inp.selectionStart|0,b=inp.selectionEnd|0,v=inp.value;
+  if(a!==b){inp.value=v.slice(0,a)+v.slice(b);}
+  else if(a<v.length){inp.value=v.slice(0,a)+v.slice(a+1);}
+  inp.selectionStart=inp.selectionEnd=a;kbCaret=kbAnchor=a;
+  inp.dispatchEvent(new Event("input"));kbFocus();
+}
+function applySel(){
+  if(kbSelect){const a=Math.min(kbAnchor,kbCaret),b=Math.max(kbAnchor,kbCaret);inp.setSelectionRange(a,b);}
+  else{inp.setSelectionRange(kbCaret,kbCaret);kbAnchor=kbCaret;}
+  kbFocus();
+}
+function caretH(d){kbCaret=Math.max(0,Math.min(inp.value.length,kbCaret+d));if(!kbSelect)kbAnchor=kbCaret;applySel();}
+function lineInfo(pos){const v=inp.value,nl=v.lastIndexOf("\n",pos-1);return{col:pos-(nl+1),start:nl+1};}
+function caretV(dir){
+  const v=inp.value,{col,start}=lineInfo(kbCaret);
+  if(dir<0){if(start===0){kbCaret=0;}else{const pe=start-1,ps=v.lastIndexOf("\n",pe-1)+1;kbCaret=Math.min(ps+col,pe);}}
+  else{let le=v.indexOf("\n",kbCaret);if(le===-1){kbCaret=v.length;}else{const ns=le+1;let ne=v.indexOf("\n",ns);if(ne===-1)ne=v.length;kbCaret=Math.min(ns+col,ne);}}
+  if(!kbSelect)kbAnchor=kbCaret;applySel();
+}
+function caretHome(){kbCaret=lineInfo(kbCaret).start;if(!kbSelect)kbAnchor=kbCaret;applySel();}
+function caretEnd(){let e=inp.value.indexOf("\n",kbCaret);if(e===-1)e=inp.value.length;kbCaret=e;if(!kbSelect)kbAnchor=kbCaret;applySel();}
+async function kbCopy(){try{const a=inp.selectionStart|0,b=inp.selectionEnd|0;if(b>a)await navigator.clipboard.writeText(inp.value.slice(a,b));}catch(_){}}
+async function kbPaste(){try{const t=await navigator.clipboard.readText();if(t)insertText(t);}catch(_){}}
+
+function effChar(ch){if(kbLang==="en"&&/[a-z]/.test(ch)&&(kbShift!==kbCaps))return ch.toUpperCase();return ch;}
+function mkKey(label,cls,onHit){
+  const k=document.createElement("div");
+  k.className="kb-key"+(cls?" "+cls:"");k.textContent=label;
+  k.addEventListener("pointerdown",e=>{e.preventDefault();onHit();});
+  return k;
+}
+function renderLetters(){
+  kbEl.innerHTML="";
+  const rows=KBD[kbLang];
+  rows.forEach((row,ri)=>{
+    const r=document.createElement("div");r.className="kb-row";
+    if(kbLang==="en"&&ri===rows.length-1)
+      r.appendChild(mkKey("⇧","mod"+(kbShift?" on":""),()=>{kbShift=!kbShift;renderLetters();}));
+    row.forEach(ch=>{const show=effChar(ch);
+      r.appendChild(mkKey(show,"",()=>{insertText(show);if(kbShift&&!kbCaps){kbShift=false;renderLetters();}}));});
+    if(ri===0)r.appendChild(mkKey("⌫","mod",backspace));
+    kbEl.appendChild(r);
+  });
+  const mr=document.createElement("div");mr.className="kb-row";
+  mr.appendChild(mkKey(kbLang==="he"?"EN":"עב","mod",()=>{kbLang=kbLang==="he"?"en":"he";kbShift=false;renderLetters();}));
+  if(kbLang==="en")mr.appendChild(mkKey("⇪","mod"+(kbCaps?" on":""),()=>{kbCaps=!kbCaps;renderLetters();}));
+  mr.appendChild(mkKey("⇥","mod",()=>insertText("\t")));
+  mr.appendChild(mkKey("רווח","space",()=>insertText(" ")));
+  mr.appendChild(mkKey("✎ חצים","mod",()=>{kbView="arrows";syncCaret();renderArrows();}));
+  mr.appendChild(mkKey("⏎ שלח","send",()=>send()));
+  kbEl.appendChild(mr);
+}
+function renderArrows(){
+  kbEl.innerHTML="";
+  const head=document.createElement("div");head.className="kb-head";
+  head.appendChild(mkKey("⌨ אותיות","mod",()=>{kbView="letters";renderLetters();}));
+  head.appendChild(mkKey((kbSelect?"● ":"○ ")+"בחירה","mod"+(kbSelect?" on":""),()=>{kbSelect=!kbSelect;if(!kbSelect)kbAnchor=kbCaret;renderArrows();}));
+  head.appendChild(mkKey("⏎ שלח","send",()=>send()));
+  kbEl.appendChild(head);
+  const ed=document.createElement("div");ed.className="kb-edit";
+  const pad=document.createElement("div");pad.className="kb-pad";
+  pad.append(
+    mkKey("▲","up",()=>caretV(-1)),
+    mkKey("◀","left",()=>caretH(-1)),
+    mkKey("▼","down",()=>caretV(1)),
+    mkKey("▶","right",()=>caretH(1)));
+  const side=document.createElement("div");side.className="kb-edit-side";
+  side.append(
+    mkKey("⤒ בית","",caretHome),
+    mkKey("⤓ סוף","",caretEnd),
+    mkKey("⌫ מחק","",backspace),
+    mkKey("מחק ▶","",delForward),
+    mkKey("העתק","",kbCopy),
+    mkKey("הדבק","",kbPaste));
+  ed.append(pad,side);kbEl.appendChild(ed);
+}
+function setKB(open){
+  kbOpen=open;kbEl.classList.toggle("show",open);kbToggle.classList.toggle("active",open);
+  if(open){kbView="letters";renderLetters();syncCaret();setTimeout(()=>{if(atBottom())toBottom();},0);}
+}
+kbToggle.onclick=()=>setKB(!kbOpen);
+inp.addEventListener("focus",()=>{if(!kbOpen)setKB(true);else syncCaret();});
+
+/* ---------- boot ---------- */
+async function boot(){
+  connect();
+  await loadProjects();
+  await loadConvs();
+  try{
+    const s=await (await fetch("/status")).json();
+    applyStatus(s);
+    if(s.running && s.session){
+      const el=document.querySelector('.conv[data-id="'+s.session+'"]');
+      openConv(s.session, el?el.querySelector('.t').textContent:"שיחה", false);
+    }
+  }catch(e){}
+}
+boot();
+setInterval(loadConvs,15000);
+</script>
+</body>
+</html>

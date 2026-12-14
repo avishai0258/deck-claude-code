@@ -1,0 +1,24 @@
+# claude-remote configuration.
+# Copy this file to  claude-remote.conf  and edit. nas/up.sh sources it.
+# (claude-remote.conf is git-ignored so your settings stay local.)
+
+# Port the bridge listens on (and that the device reaches via the ssh tunnel).
+BRIDGE_PORT=8765
+
+# Default working directory Claude starts in. You can switch projects live in
+# the app, but this is the initial one. Defaults to your home directory.
+BRIDGE_DIR="$HOME"
+
+# ssh host of the handheld, as seen FROM the machine running the bridge.
+# The bridge pushes its port to the device with:  ssh -R ... $DEVICE_SSH
+DEVICE_SSH=steamos
+
+# Web-app text scale on the device (bigger = larger UI). Used by the launcher.
+APP_SCALE=1.15
+
+# 1 = Claude accepts tool calls without a prompt (needed for a headless session
+# that actually runs commands / edits files). 0 = it refuses un-allowed tools.
+BRIDGE_YOLO=1
+
+# Git repository used for OTA updates (set this after you publish the repo).
+REPO_URL=""

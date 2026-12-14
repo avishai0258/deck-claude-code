@@ -1,0 +1,11 @@
+{
+  "name": "Claude Code",
+  "author": "avishai0258",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["productivity", "utility"],
+    "description": "Start/stop a Claude Code session running on your NAS and watch its progress live from the Quick Access Menu.",
+    "image": "https://raw.githubusercontent.com/SteamDeckHomebrew/decky-loader/main/docs/images/SteamDeckHomebrew.png"
+  }
+}

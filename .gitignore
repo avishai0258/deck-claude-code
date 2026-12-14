@@ -1,0 +1,6 @@
+claude-remote.conf
+*.log
+**/node_modules/
+*.map
+.DS_Store
+__pycache__/
