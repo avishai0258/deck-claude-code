@@ -8,7 +8,7 @@
 PORT="${BRIDGE_PORT:-8765}"
 URL="http://127.0.0.1:${PORT}/"
 PROFILE="$HOME/.config/claude-code-app"
-SCALE="${APP_SCALE:-1.15}"     # text scale; raise for bigger UI
+SCALE="${APP_SCALE:-1.5}"      # text scale; raise for bigger UI
 
 # Wait up to ~30s for the tunnel + bridge so launching right after boot shows
 # the UI instead of a connection error.

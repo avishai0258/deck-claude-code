@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -135,31 +135,27 @@
   .iconbtn:hover{border-color:var(--accent)}
   .iconbtn.active{background:var(--accent);color:#1a0f0a;border-color:var(--accent)}
 
-  /* ---------- on-screen keyboard (full-bleed, screen-relative size) ---------- */
-  #kb{display:none;width:100%;max-width:none;margin:10px 0 0;padding:0 6px;user-select:none}
-  #kb.show{display:block}
-  .kb-row{display:flex;gap:7px;margin-bottom:7px}
-  .kb-key{flex:1 1 0;min-width:0;min-height:clamp(54px,8.5vh,108px);
-    border:1px solid var(--line2);background:var(--panel2);border-radius:12px;
-    font-size:clamp(20px,3vh,36px);font-weight:600;
-    display:flex;align-items:center;justify-content:center;cursor:pointer;
-    transition:background .05s;color:var(--txt);touch-action:manipulation}
+  /* ---------- on-screen keyboard (fixed, full-width, fills bottom) ---------- */
+  #kb{position:fixed;left:0;right:0;bottom:0;z-index:60;height:46vh;
+    display:none;flex-direction:column;gap:6px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:var(--sidebar);border-top:1px solid var(--line);
+    box-shadow:0 -10px 34px #0009;user-select:none}
+  #kb.show{display:flex}
+  body.kb-open #main{padding-bottom:46vh}
+  .kb-row{display:flex;gap:6px;flex:1 1 0;min-height:0}
+  .kb-key{flex:1 1 0;min-width:0;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--line2);background:var(--panel2);border-radius:10px;
+    font-size:clamp(20px,3.6vh,44px);font-weight:600;color:var(--txt);
+    cursor:pointer;transition:background .05s;touch-action:manipulation}
   .kb-key:active,.kb-key.hit{background:var(--accent);color:#1a0f0a}
-  .kb-key.mod{font-size:clamp(13px,1.9vh,22px);font-weight:600;color:var(--muted);flex:1.3 1 0}
-  .kb-key.space{flex:6 1 0}
-  .kb-key.send{background:var(--accent);color:#1a0f0a;font-weight:800;flex:1.9 1 0;
-    font-size:clamp(15px,2.1vh,26px)}
+  .kb-key.mod{flex:1.35 1 0;font-size:clamp(15px,2.2vh,26px);font-weight:700;color:var(--muted)}
+  .kb-key.sh{font-size:clamp(20px,3.2vh,38px)}
+  .kb-key.space{flex:5 1 0}
+  .kb-key.ent{flex:2 1 0;background:var(--accent);color:#1a0f0a;font-weight:800;
+    font-size:clamp(17px,2.6vh,32px)}
   .kb-key.on{border-color:var(--accent);color:var(--accent);background:#20262f}
-  .kb-head{display:flex;gap:8px;margin-bottom:12px}
-  .kb-head .kb-key{min-height:clamp(46px,6vh,78px);font-size:clamp(14px,2vh,22px)}
-  .kb-edit{display:flex;gap:clamp(16px,4vw,60px);justify-content:center;align-items:center;flex-wrap:wrap;padding:8px 0}
-  .kb-pad{display:grid;grid-template-columns:repeat(3,clamp(74px,11vw,150px));
-    grid-template-rows:repeat(2,clamp(58px,9vh,110px));gap:8px}
-  .kb-pad .kb-key{min-height:0;font-size:clamp(24px,4vh,46px)}
-  .kb-pad .up{grid-column:2;grid-row:1}.kb-pad .left{grid-column:1;grid-row:2}
-  .kb-pad .down{grid-column:2;grid-row:2}.kb-pad .right{grid-column:3;grid-row:2}
-  .kb-edit-side{display:flex;flex-wrap:wrap;gap:8px;max-width:520px}
-  .kb-edit-side .kb-key{flex:1 1 150px;min-height:clamp(56px,8vh,96px);font-size:clamp(15px,2vh,24px)}
 
   @media (max-width:760px){
     #sidebar{position:absolute;z-index:20;height:100%;box-shadow:0 0 40px #000a}
@@ -173,34 +169,34 @@
     <div class="sb-head"><div class="logo"></div><div class="brand">Claude Code</div></div>
     <div class="projsel" id="projsel"><span>📁</span><span id="projname">…</span><span class="cv">▾</span></div>
     <div class="projmenu" id="projmenu"></div>
-    <button class="newbtn" id="newchat">✚&nbsp; שיחה חדשה</button>
-    <div class="sb-label">שיחות קודמות</div>
+    <button class="newbtn" id="newchat">✚&nbsp; New chat</button>
+    <div class="sb-label">Recent</div>
     <div id="convlist"></div>
     <div class="sb-foot">
       <span id="dot" class="dot"></span>
       <div class="foot-txt">
-        <div class="s1" id="fstate">מתחבר…</div>
+        <div class="s1" id="fstate">Connecting…</div>
         <div class="s2" id="fmeta"></div>
       </div>
-      <button class="power" id="power">הפעל</button>
+      <button class="power" id="power">Start</button>
     </div>
   </aside>
 
   <main id="main">
     <div class="topbar">
       <button class="burger" id="burger">☰</button>
-      <div class="title" id="ctitle">שיחה חדשה</div>
+      <div class="title" id="ctitle">New chat</div>
       <span class="pill" id="cmodel"></span>
     </div>
     <div id="log"><div class="wrap" id="wrap">
-      <div class="empty" id="empty">שלחו הודעה כדי להתחיל — או בחרו שיחה קודמת מהצד.</div>
+      <div class="empty" id="empty">Send a message to start — or pick a recent chat from the side.</div>
     </div></div>
     <div class="composer-wrap">
       <div class="composer">
-        <button class="iconbtn" id="kbtoggle" title="מקלדת">⌨</button>
-        <textarea id="inp" rows="1" dir="auto" placeholder="כתבו הודעה…  (Enter לשליחה)"></textarea>
-        <button class="stop" id="stopbtn" style="display:none">עצור</button>
-        <button class="send" id="send">שלח</button>
+        <button class="iconbtn" id="kbtoggle" title="Keyboard">⌨</button>
+        <textarea id="inp" rows="1" dir="auto" placeholder="Message…  (Enter to send)"></textarea>
+        <button class="stop" id="stopbtn" style="display:none">Stop</button>
+        <button class="send" id="send">Send</button>
       </div>
       <div id="kb"></div>
     </div>
@@ -225,12 +221,12 @@ function relTime(sec){
   if(!sec) return "";
   const d=new Date(sec*1000), now=new Date();
   const diff=(now-d)/1000;
-  if(diff<60) return "עכשיו";
-  if(diff<3600) return Math.floor(diff/60)+" דק׳";
-  if(d.toDateString()===now.toDateString()) return d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
+  if(diff<60) return "now";
+  if(diff<3600) return Math.floor(diff/60)+"m";
+  if(d.toDateString()===now.toDateString()) return d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
   const y=new Date(now-86400000);
-  if(d.toDateString()===y.toDateString()) return "אתמול";
-  return d.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"});
+  if(d.toDateString()===y.toDateString()) return "yesterday";
+  return d.toLocaleDateString("en-US",{day:"numeric",month:"numeric"});
 }
 function atBottom(){return logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<120;}
 function toBottom(){logEl.scrollTop=logEl.scrollHeight;}
@@ -261,7 +257,7 @@ function addResult(r){
   const d=document.createElement("div");d.className="result"+(r.is_error?" err":"");
   const bits=[];if(r.duration_ms)bits.push((r.duration_ms/1000).toFixed(1)+"s");
   if(typeof r.cost==="number")bits.push("$"+r.cost.toFixed(3));
-  d.textContent=(r.is_error?"שגיאה":"סוף תור")+(bits.length?"  ·  "+bits.join("  ·  "):"");
+  d.textContent=(r.is_error?"Error":"Done")+(bits.length?"  ·  "+bits.join("  ·  "):"");
   wrap.appendChild(d);if(atBottom())toBottom();
 }
 function showTyping(){
@@ -286,8 +282,8 @@ function renderItems(items){
 function setStatus(){
   const dot=$("#dot");
   dot.className="dot "+(busy?"busy":(running?"on":""));
-  $("#fstate").textContent=!runningKnown?"מתחבר…":(busy?"עובד…":running?"מוכן":"כבוי");
-  $("#power").textContent=running?"כבה":"הפעל";
+  $("#fstate").textContent=!runningKnown?"Connecting…":(busy?"Working…":running?"Ready":"Off");
+  $("#power").textContent=running?"Stop":"Start";
   $("#power").className="power"+(running?" on":"");
   $("#stopbtn").style.display=busy?"":"none";
 }
@@ -321,7 +317,7 @@ function markActive(){
 }
 async function openConv(id,title,resume){
   activeId=id;markActive();
-  $("#ctitle").textContent=title||"שיחה";
+  $("#ctitle").textContent=title||"Chat";
   if(window.innerWidth<=760) $("#sidebar").classList.add("hidden");
   try{
     const d=await (await fetch("/conversation?id="+encodeURIComponent(id))).json();
@@ -354,8 +350,8 @@ async function loadProjects(){
 async function selectProject(cwd,name){
   projmenu.classList.remove("show");
   $("#projname").textContent=name; curCwd=cwd; activeId=null; pendingNew=true;
-  $("#ctitle").textContent="שיחה חדשה"; clearChat();
-  wrap.innerHTML='<div class="empty" id="empty">פרויקט: '+esc(name)+' — שלחו הודעה כדי להתחיל.</div>';firstEmpty=true;
+  $("#ctitle").textContent="New chat"; clearChat();
+  wrap.innerHTML='<div class="empty" id="empty">Project: '+esc(name)+' — send a message to start.</div>';firstEmpty=true;
   await api("/project",{cwd});
   await loadConvs(); refreshStatus();
 }
@@ -364,9 +360,9 @@ dragScroll(projmenu);
 
 async function newChat(){
   activeId=null;pendingNew=true;markActive();
-  $("#ctitle").textContent="שיחה חדשה";
+  $("#ctitle").textContent="New chat";
   clearChat();
-  wrap.innerHTML='<div class="empty" id="empty">שלחו הודעה כדי להתחיל.</div>';firstEmpty=true;
+  wrap.innerHTML='<div class="empty" id="empty">Send a message to start.</div>';firstEmpty=true;
   await api("/new");
   setTimeout(refreshStatus,300);
 }
@@ -450,17 +446,24 @@ function dragScroll(el){
 dragScroll(logEl);dragScroll(convlist);
 
 /* ---------- on-screen keyboard (full width + d-pad edit panel) ---------- */
-const KBD={
-  he:[["1","2","3","4","5","6","7","8","9","0"],
-      ["ק","ר","א","ט","ו","ן","ם","פ"],
-      ["ש","ד","ג","כ","ע","י","ח","ל","ך","ף"],
-      ["ז","ס","ב","ה","נ","מ","צ","ת","ץ",".",","]],
-  en:[["1","2","3","4","5","6","7","8","9","0"],
+const LAYERS={
+  en:[["1","2","3","4","5","6","7","8","9","0","{bs}"],
       ["q","w","e","r","t","y","u","i","o","p"],
       ["a","s","d","f","g","h","j","k","l"],
-      ["z","x","c","v","b","n","m",".",","]]
+      ["{sh}","z","x","c","v","b","n","m","/","?"],
+      ["{sym}","{lang}",".","{space}",",","{lt}","{rt}","{ent}"]],
+  he:[["1","2","3","4","5","6","7","8","9","0","{bs}"],
+      ["ק","ר","א","ט","ו","ן","ם","פ"],
+      ["ש","ד","ג","כ","ע","י","ח","ל","ך","ף"],
+      ["ז","ס","ב","ה","נ","מ","צ","ת","ץ","/","?"],
+      ["{sym}","{lang}",".","{space}",",","{lt}","{rt}","{ent}"]],
+  sym:[["1","2","3","4","5","6","7","8","9","0","{bs}"],
+      ["!","@","#","$","%","^","&","*","(",")"],
+      ["-","_","=","+","[","]","{","}","\\","|"],
+      ["~","`",";",":","\"","'","<",">","/","?"],
+      ["{abc}","{lang}",".","{space}",",","{lt}","{rt}","{ent}"]]
 };
-let kbLang="he",kbShift=false,kbCaps=false,kbOpen=false,kbView="letters",kbSelect=false;
+let kbLang="en",kbShift=false,kbCaps=false,kbOpen=false,kbView="letters",kbSelect=false;
 let kbCaret=0,kbAnchor=0;
 const kbEl=$("#kb"),kbToggle=$("#kbtoggle");
 
@@ -510,54 +513,34 @@ function mkKey(label,cls,onHit){
   k.addEventListener("pointerdown",e=>{e.preventDefault();onHit();});
   return k;
 }
-function renderLetters(){
+function curLayer(){return kbView==="sym"?"sym":kbLang;}
+function mkTok(tok){
+  switch(tok){
+    case"{bs}":  return mkKey("⌫","mod",backspace);
+    case"{sh}":  return mkKey("⇧","mod sh"+(kbShift?" on":""),()=>{kbShift=!kbShift;renderKB();});
+    case"{sym}": return mkKey("?#","mod",()=>{kbView="sym";renderKB();});
+    case"{abc}": return mkKey("ABC","mod",()=>{kbView="letters";renderKB();});
+    case"{lang}":return mkKey(kbLang==="en"?"עב":"EN","mod",()=>{kbLang=kbLang==="en"?"he":"en";kbShift=false;kbView="letters";renderKB();});
+    case"{space}":return mkKey("","space",()=>insertText(" "));
+    case"{lt}":  return mkKey("◀","mod",()=>caretH(-1));
+    case"{rt}":  return mkKey("▶","mod",()=>caretH(1));
+    case"{ent}": return mkKey("⏎","ent",()=>send());
+    default:{const show=effChar(tok);
+      return mkKey(show,"",()=>{insertText(show);if(kbShift&&!kbCaps){kbShift=false;renderKB();}});}
+  }
+}
+function renderKB(){
   kbEl.innerHTML="";
-  const rows=KBD[kbLang];
-  rows.forEach((row,ri)=>{
+  LAYERS[curLayer()].forEach(row=>{
     const r=document.createElement("div");r.className="kb-row";
-    if(kbLang==="en"&&ri===rows.length-1)
-      r.appendChild(mkKey("⇧","mod"+(kbShift?" on":""),()=>{kbShift=!kbShift;renderLetters();}));
-    row.forEach(ch=>{const show=effChar(ch);
-      r.appendChild(mkKey(show,"",()=>{insertText(show);if(kbShift&&!kbCaps){kbShift=false;renderLetters();}}));});
-    if(ri===0)r.appendChild(mkKey("⌫","mod",backspace));
+    row.forEach(tok=>r.appendChild(mkTok(tok)));
     kbEl.appendChild(r);
   });
-  const mr=document.createElement("div");mr.className="kb-row";
-  mr.appendChild(mkKey(kbLang==="he"?"EN":"עב","mod",()=>{kbLang=kbLang==="he"?"en":"he";kbShift=false;renderLetters();}));
-  if(kbLang==="en")mr.appendChild(mkKey("⇪","mod"+(kbCaps?" on":""),()=>{kbCaps=!kbCaps;renderLetters();}));
-  mr.appendChild(mkKey("⇥","mod",()=>insertText("\t")));
-  mr.appendChild(mkKey("רווח","space",()=>insertText(" ")));
-  mr.appendChild(mkKey("✎ חצים","mod",()=>{kbView="arrows";syncCaret();renderArrows();}));
-  mr.appendChild(mkKey("⏎ שלח","send",()=>send()));
-  kbEl.appendChild(mr);
-}
-function renderArrows(){
-  kbEl.innerHTML="";
-  const head=document.createElement("div");head.className="kb-head";
-  head.appendChild(mkKey("⌨ אותיות","mod",()=>{kbView="letters";renderLetters();}));
-  head.appendChild(mkKey((kbSelect?"● ":"○ ")+"בחירה","mod"+(kbSelect?" on":""),()=>{kbSelect=!kbSelect;if(!kbSelect)kbAnchor=kbCaret;renderArrows();}));
-  head.appendChild(mkKey("⏎ שלח","send",()=>send()));
-  kbEl.appendChild(head);
-  const ed=document.createElement("div");ed.className="kb-edit";
-  const pad=document.createElement("div");pad.className="kb-pad";
-  pad.append(
-    mkKey("▲","up",()=>caretV(-1)),
-    mkKey("◀","left",()=>caretH(-1)),
-    mkKey("▼","down",()=>caretV(1)),
-    mkKey("▶","right",()=>caretH(1)));
-  const side=document.createElement("div");side.className="kb-edit-side";
-  side.append(
-    mkKey("⤒ בית","",caretHome),
-    mkKey("⤓ סוף","",caretEnd),
-    mkKey("⌫ מחק","",backspace),
-    mkKey("מחק ▶","",delForward),
-    mkKey("העתק","",kbCopy),
-    mkKey("הדבק","",kbPaste));
-  ed.append(pad,side);kbEl.appendChild(ed);
 }
 function setKB(open){
   kbOpen=open;kbEl.classList.toggle("show",open);kbToggle.classList.toggle("active",open);
-  if(open){kbView="letters";renderLetters();syncCaret();setTimeout(()=>{if(atBottom())toBottom();},0);}
+  document.body.classList.toggle("kb-open",open);
+  if(open){kbView="letters";renderKB();syncCaret();setTimeout(()=>{if(atBottom())toBottom();},0);}
 }
 kbToggle.onclick=()=>setKB(!kbOpen);
 inp.addEventListener("focus",()=>{if(!kbOpen)setKB(true);else syncCaret();});
@@ -572,7 +555,7 @@ async function boot(){
     applyStatus(s);
     if(s.running && s.session){
       const el=document.querySelector('.conv[data-id="'+s.session+'"]');
-      openConv(s.session, el?el.querySelector('.t').textContent:"שיחה", false);
+      openConv(s.session, el?el.querySelector('.t').textContent:"Chat", false);
     }
   }catch(e){}
 }

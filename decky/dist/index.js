@@ -109,19 +109,19 @@ function Content() {
     SP_REACT.useEffect(() => { loadVersion(); }, []);
     const doUpdate = async () => {
         setUpdating(true);
-        setUpdateMsg("מעדכן…");
+        setUpdateMsg("Updating…");
         try {
             const r = await applyUpdate();
             const nas = r?.steps?.[0]?.nas;
             const dev = r?.steps?.[1]?.device;
-            let m = nas?.ok ? "NAS עודכן ✓" : ("NAS: " + (nas?.error || nas?.output || "נכשל"));
+            let m = nas?.ok ? "Host updated ✓" : ("Host: " + (nas?.error || nas?.output || "failed"));
             if (dev)
-                m += "  ·  " + (dev.ok ? "תוסף עודכן ✓ (הפעל מחדש את Decky)" : "תוסף: " + (dev.error || "נכשל"));
+                m += "  ·  " + (dev.ok ? "Plugin updated ✓ (restart Decky)" : "Plugin: " + (dev.error || "failed"));
             setUpdateMsg(m);
             setTimeout(loadVersion, 1500);
         }
         catch (e) {
-            setUpdateMsg("שגיאה: " + (e?.message || String(e)));
+            setUpdateMsg("Error: " + (e?.message || String(e)));
         }
         finally {
             setUpdating(false);
@@ -148,8 +148,8 @@ function Content() {
     const running = !!st.running;
     const busy = !!st.busy;
     const statusText = !connected
-        ? "ה-NAS לא מחובר"
-        : busy ? "עובד…" : running ? "מוכן" : "כבוי";
+        ? "Host not connected"
+        : busy ? "Working…" : running ? "Ready" : "Off";
     const statusColor = !connected ? "#ff6b6b" : busy ? "#d2795b" : running ? "#5ad19a" : "#8b94a3";
     const onToggle = async () => {
         if (running)
@@ -173,11 +173,11 @@ function Content() {
         }
     };
     const addToSteam = async () => {
-        setSteamMsg("מוסיף…");
+        setSteamMsg("Adding…");
         try {
             const SC = window.SteamClient;
             if (!SC?.Apps?.AddShortcut) {
-                setSteamMsg("SteamClient לא זמין במסך הזה");
+                setSteamMsg("SteamClient not available on this screen");
                 return;
             }
             // reuse an existing shortcut if present, else create one
@@ -212,7 +212,7 @@ function Content() {
                 if (a?.icon_path && SC.Apps.SetShortcutIcon) {
                     try {
                         await SC.Apps.SetShortcutIcon(appid, a.icon_path);
-                        done.push("אייקון");
+                        done.push("icon");
                     }
                     catch { }
                 }
@@ -226,21 +226,21 @@ function Content() {
                         }
                         catch { }
                     };
-                    await set(a?.portrait, 0, "קפסולה");
+                    await set(a?.portrait, 0, "capsule");
                     await set(a?.hero, 1, "hero");
-                    await set(a?.logo, 2, "לוגו");
-                    await set(a?.header, 3, "כותרת");
+                    await set(a?.logo, 2, "logo");
+                    await set(a?.header, 3, "header");
                 }
             }
             catch { }
-            setSteamMsg(`נוסף ✓ ${done.length ? "(" + done.join(", ") + ")" : ""} — חפש "Claude Code" בספרייה`);
+            setSteamMsg(`Added ✓ ${done.length ? "(" + done.join(", ") + ")" : ""} — find "Claude Code" in your library`);
         }
         catch (e) {
-            setSteamMsg("שגיאה: " + (e?.message || String(e)));
+            setSteamMsg("Error: " + (e?.message || String(e)));
         }
     };
     return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Claude Code", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "8px", padding: "2px 0" }, children: [SP_JSX.jsx("span", { style: { width: 10, height: 10, borderRadius: "50%", background: statusColor,
-                                        boxShadow: busy || running ? `0 0 8px ${statusColor}` : "none" } }), SP_JSX.jsx("span", { style: { fontWeight: 600 }, children: statusText }), connected && st.model ? (SP_JSX.jsx("span", { style: { marginInlineStart: "auto", fontSize: 12, color: "#8b94a3" }, children: st.model })) : null] }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "\u05E4\u05E2\u05D9\u05DC", description: connected ? (st.cwd || "") : "הפעל/כבה את ה-session על ה-NAS", checked: running, disabled: !connected, onChange: onToggle }) })] }), SP_JSX.jsx(DFL.PanelSection, { title: "\u05D4\u05EA\u05E7\u05D3\u05DE\u05D5\u05EA", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable
+                                        boxShadow: busy || running ? `0 0 8px ${statusColor}` : "none" } }), SP_JSX.jsx("span", { style: { fontWeight: 600 }, children: statusText }), connected && st.model ? (SP_JSX.jsx("span", { style: { marginInlineStart: "auto", fontSize: 12, color: "#8b94a3" }, children: st.model })) : null] }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Active", description: connected ? (st.cwd || "") : "Start/stop the Claude session on the host", checked: running, disabled: !connected, onChange: onToggle }) })] }), SP_JSX.jsx(DFL.PanelSection, { title: "Progress", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable
                     // @ts-ignore
                     , { 
                         // @ts-ignore
@@ -248,9 +248,9 @@ function Content() {
                             maxHeight: "190px", overflowY: "auto", width: "100%",
                             background: "#0b0e13", border: "1px solid #2a313d", borderRadius: "8px",
                             padding: "8px 10px", fontFamily: "monospace", fontSize: "12px", lineHeight: 1.5,
-                        }, children: connected && st.lines && st.lines.length ? (st.lines.map((l, i) => (SP_JSX.jsx("div", { dir: "auto", style: { whiteSpace: "pre-wrap", wordBreak: "break-word", color: "#cfd6e0" }, children: l.s }, i)))) : (SP_JSX.jsx("div", { style: { color: "#8b94a3" }, children: connected ? "אין פעילות עדיין." : "אין חיבור ל-NAS. ודא ש-up.sh רץ." })) }) }) }), SP_JSX.jsxs(DFL.PanelSection, { title: "\u05E9\u05DC\u05D9\u05D7\u05EA \u05D4\u05D5\u05D3\u05E2\u05D4", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.TextField, { label: "\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DC-Claude", value: text, disabled: !connected, 
+                        }, children: connected && st.lines && st.lines.length ? (st.lines.map((l, i) => (SP_JSX.jsx("div", { dir: "auto", style: { whiteSpace: "pre-wrap", wordBreak: "break-word", color: "#cfd6e0" }, children: l.s }, i)))) : (SP_JSX.jsx("div", { style: { color: "#8b94a3" }, children: connected ? "No activity yet." : "No connection to host. Make sure up.sh is running." })) }) }) }), SP_JSX.jsxs(DFL.PanelSection, { title: "Send message", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.TextField, { label: "Message to Claude", value: text, disabled: !connected, 
                             // @ts-ignore
-                            onChange: (e) => setText(e?.target?.value ?? "") }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: !connected || sending || !text.trim(), onClick: onSend, children: sending ? "שולח…" : "שלח" }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: addToSteam, children: "\u05D4\u05D5\u05E1\u05E3 \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DC-Steam" }) }), steamMsg ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { dir: "auto", style: { fontSize: 12, color: "#8b94a3", padding: "0 2px" }, children: steamMsg }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { fontSize: 11, color: "#8b94a3", padding: "0 2px" }, children: "\u05E4\u05D5\u05EA\u05D7\u05EA \u05DE\u05DE\u05E9\u05E7 \u05E6'\u05D0\u05D8 \u05DE\u05DC\u05D0 \u05D1\u05D7\u05DC\u05D5\u05DF \u05D3\u05E4\u05D3\u05E4\u05DF \u05D9\u05D9\u05E2\u05D5\u05D3\u05D9." }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "\u05E2\u05D3\u05DB\u05D5\u05DF (OTA)", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 13, color: "#9aa4b2", padding: "2px 0" }, children: [SP_JSX.jsx("span", { children: "\u05D2\u05E8\u05E1\u05D4" }), SP_JSX.jsx("span", { dir: "ltr", children: version || "…" })] }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: updating, onClick: doUpdate, children: updating ? "מעדכן…" : "בדוק ועדכן" }) }), updateMsg ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { dir: "auto", style: { fontSize: 12, color: "#8b94a3", padding: "0 2px" }, children: updateMsg }) })) : null] })] }));
+                            onChange: (e) => setText(e?.target?.value ?? "") }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: !connected || sending || !text.trim(), onClick: onSend, children: sending ? "Sending…" : "Send" }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "App", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: addToSteam, children: "Add app to Steam" }) }), steamMsg ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { dir: "auto", style: { fontSize: 12, color: "#8b94a3", padding: "0 2px" }, children: steamMsg }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { fontSize: 11, color: "#8b94a3", padding: "0 2px" }, children: "Opens a full chat interface in a dedicated browser window." }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Update (OTA)", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 13, color: "#9aa4b2", padding: "2px 0" }, children: [SP_JSX.jsx("span", { children: "Version" }), SP_JSX.jsx("span", { dir: "ltr", children: version || "…" })] }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: updating, onClick: doUpdate, children: updating ? "Updating…" : "Check & update" }) }), updateMsg ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { dir: "auto", style: { fontSize: 12, color: "#8b94a3", padding: "0 2px" }, children: updateMsg }) })) : null] })] }));
 }
 var index = definePlugin(() => ({
     name: "Claude Code",

@@ -49,16 +49,16 @@ function Content() {
   useEffect(() => { loadVersion(); }, []);
 
   const doUpdate = async () => {
-    setUpdating(true); setUpdateMsg("מעדכן…");
+    setUpdating(true); setUpdateMsg("Updating…");
     try {
       const r = await applyUpdate();
       const nas = r?.steps?.[0]?.nas;
       const dev = r?.steps?.[1]?.device;
-      let m = nas?.ok ? "NAS עודכן ✓" : ("NAS: " + (nas?.error || nas?.output || "נכשל"));
-      if (dev) m += "  ·  " + (dev.ok ? "תוסף עודכן ✓ (הפעל מחדש את Decky)" : "תוסף: " + (dev.error || "נכשל"));
+      let m = nas?.ok ? "Host updated ✓" : ("Host: " + (nas?.error || nas?.output || "failed"));
+      if (dev) m += "  ·  " + (dev.ok ? "Plugin updated ✓ (restart Decky)" : "Plugin: " + (dev.error || "failed"));
       setUpdateMsg(m);
       setTimeout(loadVersion, 1500);
-    } catch (e: any) { setUpdateMsg("שגיאה: " + (e?.message || String(e))); }
+    } catch (e: any) { setUpdateMsg("Error: " + (e?.message || String(e))); }
     finally { setUpdating(false); }
   };
 
@@ -81,8 +81,8 @@ function Content() {
   const busy = !!st.busy;
 
   const statusText = !connected
-    ? "ה-NAS לא מחובר"
-    : busy ? "עובד…" : running ? "מוכן" : "כבוי";
+    ? "Host not connected"
+    : busy ? "Working…" : running ? "Ready" : "Off";
   const statusColor = !connected ? "#ff6b6b" : busy ? "#d2795b" : running ? "#5ad19a" : "#8b94a3";
 
   const onToggle = async () => {
@@ -98,10 +98,10 @@ function Content() {
   };
 
   const addToSteam = async () => {
-    setSteamMsg("מוסיף…");
+    setSteamMsg("Adding…");
     try {
       const SC: any = (window as any).SteamClient;
-      if (!SC?.Apps?.AddShortcut) { setSteamMsg("SteamClient לא זמין במסך הזה"); return; }
+      if (!SC?.Apps?.AddShortcut) { setSteamMsg("SteamClient not available on this screen"); return; }
 
       // reuse an existing shortcut if present, else create one
       let appid: any = null;
@@ -124,23 +124,23 @@ function Content() {
       try {
         const a = await getAssets();
         if (a?.icon_path && SC.Apps.SetShortcutIcon) {
-          try { await SC.Apps.SetShortcutIcon(appid, a.icon_path); done.push("אייקון"); } catch {}
+          try { await SC.Apps.SetShortcutIcon(appid, a.icon_path); done.push("icon"); } catch {}
         }
         if (SC.Apps.SetCustomArtworkForApp) {
           const set = async (b64: string, type: number, label: string) => {
             if (!b64) return;
             try { await SC.Apps.SetCustomArtworkForApp(appid, b64, "png", type); done.push(label); } catch {}
           };
-          await set(a?.portrait, 0, "קפסולה");
+          await set(a?.portrait, 0, "capsule");
           await set(a?.hero, 1, "hero");
-          await set(a?.logo, 2, "לוגו");
-          await set(a?.header, 3, "כותרת");
+          await set(a?.logo, 2, "logo");
+          await set(a?.header, 3, "header");
         }
       } catch {}
 
-      setSteamMsg(`נוסף ✓ ${done.length ? "(" + done.join(", ") + ")" : ""} — חפש "Claude Code" בספרייה`);
+      setSteamMsg(`Added ✓ ${done.length ? "(" + done.join(", ") + ")" : ""} — find "Claude Code" in your library`);
     } catch (e: any) {
-      setSteamMsg("שגיאה: " + (e?.message || String(e)));
+      setSteamMsg("Error: " + (e?.message || String(e)));
     }
   };
 
@@ -160,8 +160,8 @@ function Content() {
 
         <PanelSectionRow>
           <ToggleField
-            label="פעיל"
-            description={connected ? (st.cwd || "") : "הפעל/כבה את ה-session על ה-NAS"}
+            label="Active"
+            description={connected ? (st.cwd || "") : "Start/stop the Claude session on the host"}
             checked={running}
             disabled={!connected}
             onChange={onToggle}
@@ -169,7 +169,7 @@ function Content() {
         </PanelSectionRow>
       </PanelSection>
 
-      <PanelSection title="התקדמות">
+      <PanelSection title="Progress">
         <PanelSectionRow>
           <Focusable
             // @ts-ignore
@@ -188,17 +188,17 @@ function Content() {
               ))
             ) : (
               <div style={{ color: "#8b94a3" }}>
-                {connected ? "אין פעילות עדיין." : "אין חיבור ל-NAS. ודא ש-up.sh רץ."}
+                {connected ? "No activity yet." : "No connection to host. Make sure up.sh is running."}
               </div>
             )}
           </Focusable>
         </PanelSectionRow>
       </PanelSection>
 
-      <PanelSection title="שליחת הודעה">
+      <PanelSection title="Send message">
         <PanelSectionRow>
           <TextField
-            label="הודעה ל-Claude"
+            label="Message to Claude"
             value={text}
             disabled={!connected}
             // @ts-ignore
@@ -211,15 +211,15 @@ function Content() {
             disabled={!connected || sending || !text.trim()}
             onClick={onSend}
           >
-            {sending ? "שולח…" : "שלח"}
+            {sending ? "Sending…" : "Send"}
           </ButtonItem>
         </PanelSectionRow>
       </PanelSection>
 
-      <PanelSection title="אפליקציה">
+      <PanelSection title="App">
         <PanelSectionRow>
           <ButtonItem layout="below" onClick={addToSteam}>
-            הוסף אפליקציה ל-Steam
+            Add app to Steam
           </ButtonItem>
         </PanelSectionRow>
         {steamMsg ? (
@@ -229,20 +229,20 @@ function Content() {
         ) : null}
         <PanelSectionRow>
           <div style={{ fontSize: 11, color: "#8b94a3", padding: "0 2px" }}>
-            פותחת ממשק צ'אט מלא בחלון דפדפן ייעודי.
+            Opens a full chat interface in a dedicated browser window.
           </div>
         </PanelSectionRow>
       </PanelSection>
 
-      <PanelSection title="עדכון (OTA)">
+      <PanelSection title="Update (OTA)">
         <PanelSectionRow>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#9aa4b2", padding: "2px 0" }}>
-            <span>גרסה</span><span dir="ltr">{version || "…"}</span>
+            <span>Version</span><span dir="ltr">{version || "…"}</span>
           </div>
         </PanelSectionRow>
         <PanelSectionRow>
           <ButtonItem layout="below" disabled={updating} onClick={doUpdate}>
-            {updating ? "מעדכן…" : "בדוק ועדכן"}
+            {updating ? "Updating…" : "Check & update"}
           </ButtonItem>
         </PanelSectionRow>
         {updateMsg ? (
